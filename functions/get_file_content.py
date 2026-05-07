@@ -1,24 +1,35 @@
 import os
-
-MAX_CHARS = 10000
+from config import MAX_CHARS
+from google.genai import types
 
 def get_file_content(working_directory, file_path):
     try:
-        workdir_abspath = os.path.abspath(working_directory)
-        target_file = os.path.normpath(os.path.join(workdir_abspath, file_path))
-
-        if os.path.commonpath([target_file, workdir_abspath]) != workdir_abspath:
-            return f"Error: Cannot read \"{file_path}\" as it is outside the permitted working directory"
-
-        if not os.path.isfile(target_file):
-            return f"Error: File not found or is not a regular file: \"{file_path}\""
-
-        with open(target_file) as f:
-            file_content = f.read(MAX_CHARS)
+        abs_working_dir = os.path.abspath(working_directory)
+        abs_file_path = os.path.normpath(os.path.join(abs_working_dir, file_path))
+        if os.path.commonpath([abs_working_dir, abs_file_path]) != abs_working_dir:
+            return f'Error: Cannot read "{file_path}" as it is outside the permitted working directory'
+        if not os.path.isfile(abs_file_path):
+            return f'Error: File not found or is not a regular file: "{file_path}"'
+        with open(abs_file_path, "r") as f:
+            content = f.read(MAX_CHARS)
             if f.read(1):
-                file_content += f'[...File "{file_path}" truncated at {MAX_CHARS} characters]'
-
-        return file_content
-
+                content += (
+                    f'[...File "{file_path}" truncated at {MAX_CHARS} characters]'
+                )
+        return content
     except Exception as e:
-        return f"Error getting file content: {e}"
+        return f'Error reading file "{file_path}": {e}'
+
+schema_get_file_content = types.FunctionDeclaration(
+    name="get_file_content",
+    description="Read the content of a file in a specified directory relative to the working directory",
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        properties={
+            "file_path": types.Schema(
+                type=types.Type.STRING,
+                description="Path of file whose content is to be read",
+            ),
+        },
+    ),
+)
